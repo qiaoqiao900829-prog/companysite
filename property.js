@@ -18,8 +18,28 @@ async function loadDetail(){
   const inquiryUrl=homeFor()+'?'+inquiryParams.toString()+'#contact';
   document.getElementById('detail').innerHTML=`<a class="back-link" href="properties.html?type=${p.business_type}&lang=${lang}">← ${t.back}</a><div class="detail-grid"><div><div class="gallery-main" id="gallery-main">${items.length?mediaTag(items[0],false):'<div class="empty-state">ZUIHOUDOU</div>'}</div><div class="thumbs" id="thumbs">${items.map((m,i)=>`<button class="${i===0?'active':''}" data-i="${i}">${mediaTag(m,true)}</button>`).join('')}</div><div class="description"><h2>${t.description}</h2>${escapeHtml(descOf(p)||'').replace(/\n/g,'<br>')}</div></div><aside class="detail-panel"><span class="eyebrow">${typeLabel}</span><h1>${escapeHtml(titleOf(p))}</h1><div class="price">${isRental?money(p.rent)+t.month:money(p.sale_price)}</div><div class="detail-list"><div><b>${t.layout}</b>${escapeHtml(p.floor_plan||'—')}</div><div><b>${t.area}</b>${p.area_sqm?p.area_sqm+'㎡':'—'}</div>${isRental?`<div><b>${t.fee}</b>${money(p.management_fee)}</div><div><b>${t.deposit} / ${t.keyMoney}</b>${escapeHtml(p.deposit||'—')} / ${escapeHtml(p.key_money||'—')}</div>`:''}<div><b>${t.station}</b>${escapeHtml(p.nearest_station||'—')}${p.station_walk_minutes?' '+t.walk+p.station_walk_minutes+t.min:''}</div><div><b>${t.address}</b>${escapeHtml(p.address_public||p.city||'京都府')}</div></div><div class="meta">${p.foreigner_allowed?`<span>${t.foreign}</span>`:''}${p.student_allowed?`<span>${t.student}</span>`:''}${(p.features||[]).map(x=>`<span>${escapeHtml(x)}</span>`).join('')}</div><button class="button" id="contact-toggle" style="width:100%;margin-top:14px" type="button">${t.contact}</button><div class="contact-options hidden" id="contact-options"><p>${t.contactTitle}</p><div class="contact-actions"><a class="button small" href="${inquiryUrl}">${t.contactForm}</a><a class="button secondary small" href="tel:+81757085269">${t.call}</a><button class="button secondary small" id="copy-email" type="button">${t.email}</button></div></div></aside></div>`;
   document.dispatchEvent(new CustomEvent('zuihoudou:property-rendered',{detail:{id:p.id}}));
+  function adjustGalleryImage(){
+    const img=document.querySelector('#gallery-main img');
+    if(!img)return;
+    const update=()=>img.classList.toggle('portrait-plan',img.naturalHeight>img.naturalWidth*1.3);
+    if(img.complete&&img.naturalWidth)update();else img.addEventListener('load',update,{once:true});
+  }
+  adjustGalleryImage();
+  document.getElementById('gallery-main').addEventListener('click',event=>{
+    const img=event.target.closest('img');
+    if(!img)return;
+    const overlay=document.createElement('div');overlay.className='property-image-lightbox';
+    overlay.innerHTML='<button type="button" aria-label="关闭图片">×</button><img alt="房源照片放大查看">';
+    overlay.querySelector('img').src=img.src;
+    document.body.appendChild(overlay);
+    const close=()=>{overlay.remove();document.removeEventListener('keydown',onKey)};
+    const onKey=e=>{if(e.key==='Escape')close()};
+    overlay.addEventListener('click',e=>{if(e.target!==overlay.querySelector('img'))close()});
+    document.addEventListener('keydown',onKey);
+  });
   document.querySelectorAll('#thumbs button').forEach(button=>button.onclick=()=>{
     document.getElementById('gallery-main').innerHTML=mediaTag(items[+button.dataset.i],false);
+    adjustGalleryImage();
     document.querySelectorAll('#thumbs button').forEach(item=>item.classList.remove('active'));
     button.classList.add('active');
   });
